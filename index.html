@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Product Card Generator</title>
+  <meta name="description" content="Generate beautiful, customized product marketing cards instantly using Google Gemini AI.">
+  
+  <!-- Modern Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Plus+Jakarta+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+  
+  <style>
+    /* Design Tokens */
+    :root {
+      --bg-dark: #0a0c10;
+      --bg-card: rgba(22, 28, 38, 0.6);
+      --bg-input: rgba(13, 17, 24, 0.8);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(99, 102, 241, 0.6);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent-primary: #6366f1;
+      --accent-secondary: #a855f7;
+      --accent-glow: rgba(99, 102, 241, 0.15);
+      --error-color: #ef4444;
+      --success-color: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 2rem 1rem;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Ambient Background Glows */
+    body::before, body::after {
+      content: '';
+      position: absolute;
+      width: 400px;
+      height: 400px;
+      border-radius: 50%;
+      filter: blur(100px);
+      z-index: -1;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    body::before {
+      top: -100px;
+      left: -100px;
+      background: var(--accent-primary);
+    }
+
+    body::after {
+      bottom: -100px;
+      right: -100px;
+      background: var(--accent-secondary);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    /* Header styling */
+    header {
+      text-align: center;
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2.5rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ffffff 30%, #a855f7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 1rem;
+      font-weight: 400;
+    }
+
+    /* Input Glassmorphic Card */
+    .generator-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 2rem;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      transition: border-color 0.3s ease;
+    }
+
+    .generator-card:focus-within {
+      border-color: rgba(99, 102, 241, 0.3);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    label {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-main);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 100px;
+      padding: 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 1rem;
+      resize: vertical;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 4px var(--accent-glow);
+    }
+
+    /* API Key Field (Optional for user convenience if GEMINI_API_KEY is empty) */
+    .api-key-container {
+      margin-top: -0.5rem;
+    }
+    
+    .api-key-toggle {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.25rem 0;
+      text-decoration: underline;
+    }
+
+    .api-key-toggle:hover {
+      color: var(--text-main);
+    }
+
+    .api-key-input-wrapper {
+      display: none;
+      margin-top: 0.5rem;
+    }
+
+    .api-key-input-wrapper.show {
+      display: block;
+    }
+
+    .api-key-input-wrapper input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-family: monospace;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .api-key-input-wrapper input:focus {
+      border-color: var(--border-focus);
+    }
+
+    /* Button Action */
+    .btn-generate {
+      width: 100%;
+      background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 1rem 2rem;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-generate:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.6);
+      filter: brightness(1.1);
+    }
+
+    .btn-generate:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-generate:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Loading Spinner */
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: #ffffff;
+      animation: spin 0.8s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Error Message Panel */
+    .error-panel {
+      display: none;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 12px;
+      padding: 1rem;
+      color: #fca5a5;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    /* Output Section */
+    .output-section {
+      display: none;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .output-section.reveal {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .output-title-bar {
+      margin-bottom: 1rem;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Core Product Card (Fallback / Default Vibe) */
+    .dynamic-product-card {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.9) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+      padding: 2.5rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .dynamic-product-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 6px;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+    }
+
+    .dynamic-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 0.5rem;
+      color: #ffffff;
+    }
+
+    .dynamic-tagline {
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: var(--accent-secondary);
+      margin-bottom: 1.5rem;
+      letter-spacing: 0.02em;
+    }
+
+    .dynamic-desc {
+      font-size: 1.05rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+    }
+
+    /* Footer styling */
+    footer {
+      margin-top: auto;
+      padding: 2rem 0;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+
+    footer a {
+      color: var(--accent-primary);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 640px) {
+      body {
+        padding: 1rem;
+      }
+      h1 {
+        font-size: 2rem;
+      }
+      .generator-card {
+        padding: 1.5rem;
+      }
+      .dynamic-product-card {
+        padding: 1.75rem;
+      }
+      .dynamic-title {
+        font-size: 1.75rem;
+      }
+    }
+  </style>
+
+  <!-- Dynamic Stylesheet for Generated Card Vibe -->
+  <style id="dynamic-card-styles"></style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>AI Product Card Generator</h1>
+      <p>Transform your product concept into a beautifully crafted marketing showcase</p>
+    </header>
+
+    <!-- Generator Interface Card -->
+    <main class="generator-card">
+      <div class="form-group">
+        <label for="product-idea">Your Product Idea</label>
+        <textarea id="product-idea" placeholder="Describe your product idea (e.g., A smart ring that tracks mood patterns using biomechanical feedback and glows gently to notify you)"></textarea>
+      </div>
+
+      <!-- Collapsible API Key settings for run environment -->
+      <div class="api-key-container">
+        <button type="button" class="api-key-toggle" id="api-key-toggle">
+          ⚙️ Settings (Configure Gemini API Key)
+        </button>
+        <div class="api-key-input-wrapper" id="api-key-input-wrapper">
+          <input type="password" id="custom-api-key" placeholder="Enter Gemini API Key (leaves empty to use default)">
+        </div>
+      </div>
+
+      <button id="generate-btn" class="btn-generate">
+        <span class="spinner" id="btn-spinner"></span>
+        <span id="btn-text">Generate Product Card</span>
+      </button>
+
+      <!-- Error message container -->
+      <div id="error-panel" class="error-panel"></div>
+    </main>
+
+    <!-- Output Showcase Section -->
+    <section id="output-section" class="output-section">
+      <div class="output-title-bar">
+        <span>Generated Showcase Card</span>
+        <span style="font-size: 0.75rem; color: var(--accent-primary);">Live Preview</span>
+      </div>
+
+      <!-- Product Card Container -->
+      <div class="dynamic-product-card" id="product-card">
+        <div class="dynamic-title" id="product-name">Product Name</div>
+        <div class="dynamic-tagline" id="product-tagline">Dynamic Tagline</div>
+        <div class="dynamic-desc" id="product-description">Your product short description will appear here after API generation.</div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <p>Powered by Google Gemini 2.5 Flash</p>
+  </footer>
+
+  <script>
+    // ----------------------------------------------------
+    // API KEY CONFIGURATION
+    // ----------------------------------------------------
+    // Paste your Gemini API key inside the quotes below:
+    const GEMINI_API_KEY = "";
+
+    // DOM Elements
+    const productIdeaInput = document.getElementById('product-idea');
+    const generateBtn = document.getElementById('generate-btn');
+    const btnSpinner = document.getElementById('btn-spinner');
+    const btnText = document.getElementById('btn-text');
+    const errorPanel = document.getElementById('error-panel');
+    const outputSection = document.getElementById('output-section');
+    const productName = document.getElementById('product-name');
+    const productTagline = document.getElementById('product-tagline');
+    const productDesc = document.getElementById('product-description');
+    const dynamicCardStyles = document.getElementById('dynamic-card-styles');
+    const apiKeyToggle = document.getElementById('api-key-toggle');
+    const apiKeyWrapper = document.getElementById('api-key-input-wrapper');
+    const customApiKeyInput = document.getElementById('custom-api-key');
+
+    // UI Interactive Handlers
+    apiKeyToggle.addEventListener('click', () => {
+      apiKeyWrapper.classList.toggle('show');
+    });
+
+    // Load custom key from local storage if previously stored
+    const storedKey = localStorage.getItem('gemini_user_api_key');
+    if (storedKey) {
+      customApiKeyInput.value = storedKey;
+    }
+
+    customApiKeyInput.addEventListener('input', (e) => {
+      localStorage.setItem('gemini_user_api_key', e.target.value.trim());
+    });
+
+    // Helper: Retrieve the effective API Key
+    function getApiKey() {
+      const customKey = customApiKeyInput.value.trim();
+      return customKey || GEMINI_API_KEY;
+    }
+
+    // Main Generate Event Listener
+    generateBtn.addEventListener('click', async () => {
+      const idea = productIdeaInput.value.trim();
+      const apiKey = getApiKey();
+
+      // Clear previous messages and styles
+      errorPanel.style.display = 'none';
+      errorPanel.textContent = '';
+      
+      if (!idea) {
+        showError("Please enter a product idea first.");
+        return;
+      }
+
+      if (!apiKey) {
+        showError("Gemini API key is required. Please paste it in the GEMINI_API_KEY constant inside the script or provide it in the Settings gear.");
+        return;
+      }
+
+      // Enter Loading State
+      setLoading(true);
+
+      try {
+        const response = await callGeminiAPI(idea, apiKey);
+        
+        // Parse Structured Response
+        const data = parseStructuredResponse(response);
+        
+        // Render Output
+        renderProductCard(data);
+      } catch (err) {
+        showError(err.message || "An unexpected error occurred during generation.");
+        // Hide output section if generation failed
+        outputSection.classList.remove('reveal');
+        setTimeout(() => {
+          outputSection.style.display = 'none';
+        }, 300);
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    // Toggle Button Loading State
+    function setLoading(isLoading) {
+      if (isLoading) {
+        generateBtn.disabled = true;
+        btnSpinner.style.display = 'inline-block';
+        btnText.textContent = 'Generating...';
+      } else {
+        generateBtn.disabled = false;
+        btnSpinner.style.display = 'none';
+        btnText.textContent = 'Generate Product Card';
+      }
+    }
+
+    // Display error message
+    function showError(message) {
+      errorPanel.textContent = message;
+      errorPanel.style.display = 'block';
+      errorPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // Call Google Gemini 2.5 Flash REST API
+    async function callGeminiAPI(idea, apiKey) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+      
+      const systemInstruction = `You are a marketing expert. Analyze the product idea and return a structured JSON response with exactly three fields:
+1. productName (a creative, compelling name for the product)
+2. tagline (a catchy, memorable marketing tagline)
+3. shortDescription (1-2 sentences summarizing the core value proposition)
+4. cssStyles (custom CSS code styling to make this specific product card look spectacular. Target only classes inside the card: .dynamic-product-card, .dynamic-title, .dynamic-tagline, or .dynamic-desc. Create bespoke color gradients, shadow effects, border animations, font styling, or micro-animations/transitions suitable for the specific product idea's theme. Do not write container styling or global styling. Make it look beautiful and premium.)
+
+CRITICAL: Return ONLY valid, clean JSON. Do not include markdown code blocks like \`\`\`json or \`\`\`. Your output must start with '{' and end with '}'.`;
+
+      const prompt = `Product idea: "${idea}"`;
+
+      const requestBody = {
+        contents: [{
+          parts: [{
+            text: `${systemInstruction}\n\n${prompt}`
+          }]
+        }],
+        generationConfig: {
+          responseMimeType: "application/json"
+        }
+      };
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(requestBody)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        const statusText = response.statusText || 'Unknown Connection Issue';
+        const detail = errorData.error?.message || statusText;
+        throw new Error(`API Error: ${response.status} - ${detail}`);
+      }
+
+      const responseData = await response.json();
+      
+      // Extract response text
+      const candidates = responseData.candidates;
+      if (!candidates || candidates.length === 0 || !candidates[0].content?.parts?.[0]?.text) {
+        throw new Error("Invalid API response format. No content returned.");
+      }
+
+      return candidates[0].content.parts[0].text;
+    }
+
+    // Parse JSON Response from Gemini
+    function parseStructuredResponse(rawText) {
+      // Clean JSON if model returned code blocks despite instructions
+      let cleaned = rawText.trim();
+      if (cleaned.startsWith("```")) {
+        cleaned = cleaned.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
+      }
+
+      try {
+        return JSON.parse(cleaned);
+      } catch (err) {
+        console.error("JSON parsing error:", err, "Raw response:", rawText);
+        throw new Error("Failed to parse the structured marketing output. The AI did not return valid JSON format.");
+      }
+    }
+
+    // Apply styles and values to the Card
+    function renderProductCard(data) {
+      const name = data.productName || "Unnamed Product";
+      const tag = data.tagline || "";
+      const desc = data.shortDescription || "";
+      const css = data.cssStyles || "";
+
+      // Set content
+      productName.textContent = name;
+      productTagline.textContent = tag;
+      productDesc.textContent = desc;
+
+      // Inject custom styling
+      // Target only the elements within our specific structure
+      dynamicCardStyles.innerHTML = css;
+
+      // Display the Output Section
+      outputSection.style.display = 'block';
+      
+      // Trigger CSS transition
+      setTimeout(() => {
+        outputSection.classList.add('reveal');
+        outputSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 50);
+    }
+  </script>
+</body>
+</html>
